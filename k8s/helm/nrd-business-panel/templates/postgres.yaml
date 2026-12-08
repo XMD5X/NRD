@@ -30,11 +30,14 @@ spec:
         app: postgres
     spec:
       securityContext:
-        fsGroup: 999 # gid postgres в образе postgres:16-alpine — том монтируется уже с нужными правами группы
+        fsGroup: 70 # gid postgres в образе postgres:16-alpine
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
