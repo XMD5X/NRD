@@ -58,7 +58,7 @@ public class SecurityConfig {
                 // меняется вместе с ним. Поэтому правило сформулировано от обратного — любой
                 // GET, который не идёт в API и не в actuator, это запрос страницы или файла.
                 .requestMatchers(SecurityConfig::isFrontendRequest).permitAll()
-                .requestMatchers("/api/users/**").hasRole("ADMIN")
+                .requestMatchers("/api/users/**", "/api/system/domain-auth").hasRole("ADMIN")
                 // ВАЖНО: requestMatchers("/api/scripts") без указания HTTP-метода закрывает
                 // ВСЕ методы на этом пути — включая POST (загрузка нового скрипта), которая
                 // обязана быть доступна только ADMIN (см. javadoc ScriptService.upload: backend

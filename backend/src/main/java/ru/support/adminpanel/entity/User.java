@@ -16,7 +16,10 @@ public class User {
     @Column(nullable = false, unique = true)
     private String login;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "domain_account", nullable = false)
+    private boolean domainAccount;
+
+    @Column(name = "password_hash")
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -43,6 +46,9 @@ public class User {
 
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
+    public boolean isDomainAccount() { return domainAccount; }
+    public void setDomainAccount(boolean domainAccount) { this.domainAccount = domainAccount; }
 
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }

@@ -12,8 +12,8 @@ export function AuthProvider({ children }) {
     return token ? { token, role, login } : null
   })
 
-  async function login(loginValue, password) {
-    const response = await client.post('/auth/login', { login: loginValue, password })
+  async function login(loginValue, password, domainAccount = false) {
+    const response = await client.post('/auth/login', { login: loginValue, password, domainAccount })
     const { token, role, login: userLogin } = response.data
     localStorage.setItem('token', token)
     localStorage.setItem('role', role)

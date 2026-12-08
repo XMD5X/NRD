@@ -10,6 +10,7 @@ public class UserResponse {
     private UUID id;
     private String login;
     private Role role;
+    private boolean domainAccount;
     private boolean blocked;
     private String blockedReason;
     private OffsetDateTime createdAt;
@@ -20,6 +21,7 @@ public class UserResponse {
         r.id = u.getId();
         r.login = u.getLogin();
         r.role = u.getRole();
+        r.domainAccount = u.isDomainAccount();
         r.blocked = u.isBlocked();
         r.blockedReason = u.getBlockedReason();
         r.createdAt = u.getCreatedAt();
@@ -30,6 +32,7 @@ public class UserResponse {
     public UUID getId() { return id; }
     public String getLogin() { return login; }
     public Role getRole() { return role; }
+    public boolean isDomainAccount() { return domainAccount; }
     public boolean isBlocked() { return blocked; }
     public String getBlockedReason() { return blockedReason; }
     public OffsetDateTime getCreatedAt() { return createdAt; }

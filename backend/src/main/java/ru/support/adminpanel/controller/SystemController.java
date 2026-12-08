@@ -12,6 +12,7 @@ import ru.support.adminpanel.dto.SystemMetricsResponse;
 import ru.support.adminpanel.service.CefAuditExportService;
 import ru.support.adminpanel.service.SystemMetricsService;
 import ru.support.adminpanel.service.SystemSettingService;
+import ru.support.adminpanel.service.DomainAuthentication;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -36,15 +37,28 @@ public class SystemController {
     private final SystemMetricsService systemMetricsService;
     private final CefAuditExportService cefAuditExportService;
     private final AppProperties appProperties;
+    private final DomainAuthentication domainAuthentication;
 
     public SystemController(SystemSettingService settingService,
                              SystemMetricsService systemMetricsService,
                              CefAuditExportService cefAuditExportService,
-                             AppProperties appProperties) {
+                             AppProperties appProperties,
+                             DomainAuthentication domainAuthentication) {
         this.settingService = settingService;
         this.systemMetricsService = systemMetricsService;
         this.cefAuditExportService = cefAuditExportService;
         this.appProperties = appProperties;
+        this.domainAuthentication = domainAuthentication;
+    }
+
+    @GetMapping("/domain-auth")
+    public DomainAuthentication.Settings getDomainAuth() {
+        return domainAuthentication.settings();
+    }
+
+    @PutMapping("/domain-auth")
+    public DomainAuthentication.Settings setDomainAuth(@RequestBody DomainAuthentication.Settings request) {
+        return domainAuthentication.setDomain(request.domain());
     }
 
     @GetMapping("/log-level")

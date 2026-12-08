@@ -72,6 +72,10 @@ spec:
             - configMapRef:
                 name: adminpanel-backend-config
           env:
+            {{- with .Values.app.adLdapsUrl }}
+            - name: APP_AD_LDAPS_URL
+              value: {{ . | quote }}
+            {{- end }}
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:

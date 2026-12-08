@@ -74,5 +74,6 @@ networkPolicy:
   ingressNamespace: "ingress-nginx"
 
 app:
+  adLdapsUrl: ""
   jwtExpirationMinutes: 480
   frontendLogRetentionDays: 7

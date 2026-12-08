@@ -22,17 +22,20 @@ public class UserService {
     private final ActionHistoryRepository actionHistoryRepository;
     private final PasswordEncoder passwordEncoder;
     private final ActionHistoryService actionHistoryService;
+    private final DomainAuthentication domainAuthentication;
 
     public UserService(UserRepository userRepository,
                         LoginHistoryRepository loginHistoryRepository,
                         ActionHistoryRepository actionHistoryRepository,
                         PasswordEncoder passwordEncoder,
-                        ActionHistoryService actionHistoryService) {
+                        ActionHistoryService actionHistoryService,
+                        DomainAuthentication domainAuthentication) {
         this.userRepository = userRepository;
         this.loginHistoryRepository = loginHistoryRepository;
         this.actionHistoryRepository = actionHistoryRepository;
         this.passwordEncoder = passwordEncoder;
         this.actionHistoryService = actionHistoryService;
+        this.domainAuthentication = domainAuthentication;
     }
 
     public List<User> list() {
@@ -40,12 +43,23 @@ public class UserService {
     }
 
     public User create(CreateUserRequest req, UUID actorId) {
-        if (userRepository.existsByLogin(req.getLogin())) {
+        String login = req.isDomainAccount() ? domainAuthentication.canonicalLogin(req.getLogin()) : req.getLogin();
+        if (login == null) {
+            throw new IllegalArgumentException("Укажите логин в настроенном домене Active Directory");
+        }
+        if (!req.isDomainAccount() && (req.getPassword() == null || req.getPassword().isBlank()
+                || req.getPassword().length() < 8)) {
+            throw new IllegalArgumentException("Пароль должен быть не короче 8 символов");
+        }
+        if (userRepository.existsByLogin(login)) {
             throw new IllegalArgumentException("Пользователь с таким логином уже существует");
         }
         User u = new User();
-        u.setLogin(req.getLogin());
-        u.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        u.setLogin(login);
+        u.setDomainAccount(req.isDomainAccount());
+        if (!req.isDomainAccount()) {
+            u.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        }
         u.setRole(req.getRole() == null ? Role.BUSINESS_USER : req.getRole());
         User saved = userRepository.save(u);
         actionHistoryService.record(actorId, "USER_CREATE", "USER", saved.getId(),

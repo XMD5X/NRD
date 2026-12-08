@@ -32,6 +32,10 @@ function UsageBar({ used, total }) {
 export default function AdminSettingsPage() {
   const [level, setLevel] = useState('INFO')
   const [saving, setSaving] = useState(false)
+  const [domainAuth, setDomainAuth] = useState(null)
+  const [savingDomain, setSavingDomain] = useState(false)
+  const [domainError, setDomainError] = useState('')
+  const [domainSaved, setDomainSaved] = useState(false)
 
   const [metrics, setMetrics] = useState(null)
   const [metricsError, setMetricsError] = useState(null)
@@ -43,6 +47,9 @@ export default function AdminSettingsPage() {
       applyClientLogLevel(res.data.level)
     })
     loadMetrics()
+    client.get('/system/domain-auth')
+      .then((res) => setDomainAuth(res.data))
+      .catch(() => setDomainError('Не удалось получить настройки доменного входа'))
     // Автообновление раз в 10 секунд, без ручной кнопки — карточка должна
     // сама показывать актуальную картину, пока страница открыта.
     const timer = setInterval(loadMetrics, 10000)
@@ -58,6 +65,22 @@ export default function AdminSettingsPage() {
       logger.info(`Уровень логирования фронтенда изменён на ${res.data.level}`, 'settings')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function saveDomain(e) {
+    e.preventDefault()
+    setSavingDomain(true)
+    setDomainError('')
+    setDomainSaved(false)
+    try {
+      const { data } = await client.put('/system/domain-auth', { domain: domainAuth.domain })
+      setDomainAuth(data)
+      setDomainSaved(true)
+    } catch (err) {
+      setDomainError(err.response?.data?.error || 'Не удалось сохранить домен')
+    } finally {
+      setSavingDomain(false)
     }
   }
 
@@ -99,6 +122,28 @@ export default function AdminSettingsPage() {
   return (
     <div>
       <h1>Настройки системы</h1>
+
+      <form className="card" onSubmit={saveDomain}>
+        <h2>Доменный вход</h2>
+        {domainAuth && (
+          <>
+            <label>
+              DNS-имя домена Active Directory
+              <input value={domainAuth.domain} disabled={savingDomain} maxLength={125}
+                     placeholder="corp.example.com"
+                     onChange={(e) => {
+                       setDomainAuth({ ...domainAuth, domain: e.target.value })
+                       setDomainSaved(false)
+                     }} />
+            </label>
+            <p className="hint">Пустое поле отключает доменный вход.</p>
+            {!domainAuth.serverConfigured && <p className="hint">Адрес LDAPS-сервера ещё не задан в конфигурации сервера.</p>}
+            <button type="submit" disabled={savingDomain}>Сохранить домен</button>
+          </>
+        )}
+        {domainError && <p className="error">{domainError}</p>}
+        {domainSaved && <p role="status">Домен сохранён</p>}
+      </form>
 
       <div className="card">
         <h2>Уровень файлового логирования фронтенда</h2>

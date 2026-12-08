@@ -7,6 +7,7 @@ import SiburLogo from '../components/SiburLogo.jsx'
 export default function LoginPage() {
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
+  const [domainAccount, setDomainAccount] = useState(false)
   const [error, setError] = useState('')
   const { login: doLogin } = useAuth()
   const navigate = useNavigate()
@@ -16,7 +17,7 @@ export default function LoginPage() {
     setError('')
     logger.debug(`Попытка входа пользователя ${login}`, 'auth')
     try {
-      await doLogin(login, password)
+      await doLogin(login, password, domainAccount)
       navigate('/')
     } catch (err) {
       const message = err.response?.data?.error || 'Ошибка входа'
@@ -33,9 +34,17 @@ export default function LoginPage() {
           <div className="hint" style={{ marginTop: 2 }}>НРД - Бизнес панель</div>
         </div>
         <h1>Вход в систему</h1>
-        <p className="hint">
-          MVP: вход по логину/паролю (временное решение до перехода на AD).
-        </p>
+        <label>
+          Тип учётной записи
+          <select value={String(domainAccount)} onChange={(e) => {
+            setDomainAccount(e.target.value === 'true')
+            setPassword('')
+            setError('')
+          }}>
+            <option value="false">Локальная</option>
+            <option value="true">Доменная (Active Directory)</option>
+          </select>
+        </label>
         <label>
           Логин
           <input value={login} onChange={(e) => setLogin(e.target.value)} autoFocus />
@@ -46,10 +55,6 @@ export default function LoginPage() {
         </label>
         {error && <div className="error">{error}</div>}
         <button type="submit">Войти</button>
-        <p className="hint">
-          Демо-учётки: <code>admin / admin12345</code> (Администратор),{' '}
-          <code>business / business12345</code> (Бизнес-пользователь)
-        </p>
       </form>
     </div>
   )

@@ -11,6 +11,7 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState([])
   const [newLogin, setNewLogin] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [domainAccount, setDomainAccount] = useState(false)
   const [newRole, setNewRole] = useState('BUSINESS_USER')
   const [history, setHistory] = useState(null)
   const [historyUserLogin, setHistoryUserLogin] = useState('')
@@ -28,7 +29,7 @@ export default function AdminUsersPage() {
   async function handleCreate(e) {
     e.preventDefault()
     try {
-      await client.post('/users', { login: newLogin, password: newPassword, role: newRole })
+      await client.post('/users', { login: newLogin, password: domainAccount ? undefined : newPassword, role: newRole, domainAccount })
       logger.info(`Создан пользователь ${newLogin} с ролью ${newRole}`, 'admin-users')
       setNewLogin('')
       setNewPassword('')
@@ -66,8 +67,20 @@ export default function AdminUsersPage() {
 
       <form className="card" onSubmit={handleCreate}>
         <h2>Новый пользователь</h2>
-        <label>Логин<input value={newLogin} onChange={(e) => setNewLogin(e.target.value)} /></label>
-        <label>Пароль<input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
+        <label>
+          Тип учётной записи
+          <select value={String(domainAccount)} onChange={(e) => {
+            setDomainAccount(e.target.value === 'true')
+            setNewPassword('')
+          }}>
+            <option value="false">Локальная</option>
+            <option value="true">Доменная (Active Directory)</option>
+          </select>
+        </label>
+        <label>Логин<input required value={newLogin} onChange={(e) => setNewLogin(e.target.value)} /></label>
+        {!domainAccount && (
+          <label>Пароль<input required minLength={8} type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
+        )}
         <label>
           Роль
           <select value={newRole} onChange={(e) => setNewRole(e.target.value)}>
@@ -80,12 +93,13 @@ export default function AdminUsersPage() {
 
       <table className="table">
         <thead>
-          <tr><th>Логин</th><th>Роль</th><th>Статус</th><th>Онлайн ({onlineCount} из {users.length})</th><th>Действия</th></tr>
+          <tr><th>Логин</th><th>Тип</th><th>Роль</th><th>Статус</th><th>Онлайн ({onlineCount} из {users.length})</th><th>Действия</th></tr>
         </thead>
         <tbody>
           {users.map((u) => (
             <tr key={u.id}>
               <td>{u.login}</td>
+              <td>{u.domainAccount ? 'Доменная' : 'Локальная'}</td>
               <td>{u.role}</td>
               <td>{u.blocked ? `Заблокирован (${u.blockedReason || ''})` : 'Активен'}</td>
               <td>

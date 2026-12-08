@@ -11,13 +11,6 @@ import ru.support.adminpanel.repository.UserRepository;
 import ru.support.adminpanel.security.JwtService;
 
 import java.time.OffsetDateTime;
-import java.util.Optional;
-
-/**
- * MVP-аутентификация по логину/паролю. Временное решение на период отладки —
- * см. REFINED_VISION.md и HLD.md, раздел 8 "Безопасность".
- * Дальнейший переход на AD не входит в объём данного MVP.
- */
 @Service
 public class AuthService {
 
@@ -33,21 +26,29 @@ public class AuthService {
     private final LoginHistoryRepository loginHistoryRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final DomainAuthentication domainAuthentication;
 
     public AuthService(UserRepository userRepository,
                         LoginHistoryRepository loginHistoryRepository,
                         PasswordEncoder passwordEncoder,
-                        JwtService jwtService) {
+                        JwtService jwtService,
+                        DomainAuthentication domainAuthentication) {
         this.userRepository = userRepository;
         this.loginHistoryRepository = loginHistoryRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.domainAuthentication = domainAuthentication;
     }
 
     public LoginResponse login(LoginRequest request, String ipAddress) {
+        String login = request.isDomainAccount()
+                ? domainAuthentication.canonicalLogin(request.getLogin()) : request.getLogin();
+        if (login == null) {
+            throw new IllegalArgumentException("Неверный логин или пароль");
+        }
         OffsetDateTime windowStart = OffsetDateTime.now().minusMinutes(LOCKOUT_WINDOW_MINUTES);
         long recentFailures = loginHistoryRepository
-                .countByLoginAttemptedIgnoreCaseAndSuccessFalseAndAttemptedAtAfter(request.getLogin(), windowStart);
+                .countByLoginAttemptedIgnoreCaseAndSuccessFalseAndAttemptedAtAfter(login, windowStart);
         if (recentFailures >= MAX_FAILED_ATTEMPTS) {
             // Намеренно НЕ пишем эту попытку в LoginHistory — иначе окно блокировки
             // само себя продлевало бы бесконечно при продолжающемся переборе.
@@ -55,18 +56,15 @@ public class AuthService {
                     + "Попробуйте снова через " + LOCKOUT_WINDOW_MINUTES + " минут.");
         }
 
-        Optional<User> userOpt = userRepository.findByLogin(request.getLogin());
-
-        boolean success = false;
-        User user = userOpt.orElse(null);
-
-        if (user != null && !user.isBlocked()
-                && passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            success = true;
-        }
+        User user = userRepository.findByLogin(login).orElse(null);
+        boolean success = user != null && !user.isBlocked()
+                && user.isDomainAccount() == request.isDomainAccount()
+                && (user.isDomainAccount()
+                    ? domainAuthentication.authenticate(login, request.getPassword())
+                    : passwordEncoder.matches(request.getPassword(), user.getPasswordHash()));
 
         LoginHistory history = new LoginHistory();
-        history.setLoginAttempted(request.getLogin());
+        history.setLoginAttempted(login);
         history.setSuccess(success);
         history.setIpAddress(ipAddress);
         if (user != null) {
